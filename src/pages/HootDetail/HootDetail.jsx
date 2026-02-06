@@ -3,7 +3,7 @@ import { useParams, Link } from "react-router";
 import { show } from "../../services/hootService";
 import { toast } from "react-toastify";
 import CommentForm from "../../components/CommentForm/CommentForm";
-import { addComment } from "../../services/hootService";
+import { addComment, deleteComment } from "../../services/hootService";
 import { UserContext } from "../../contexts/UserContext";
 
 const HootDetail = ({ handleDeleteHoot }) => {
@@ -37,6 +37,22 @@ const HootDetail = ({ handleDeleteHoot }) => {
     setHoot({ ...hoot, comments: [...hoot.comments, newComment] });
   };
 
+  const handleDeleteComment = async (commentId) => {
+    try {
+      const deletedComment = await deleteComment(commentId, hootId);
+
+      if (deletedComment.err) throw new Error(deleteComment.err);
+
+      setHoot({
+        ...hoot,
+        comments: hoot.comments.filter((c) => c._id !== commentId),
+      });
+      toast("Successfully Deleted!");
+    } catch (error) {
+      toast(error.message);
+    }
+  };
+
   return (
     <main>
       <section>
@@ -47,7 +63,11 @@ const HootDetail = ({ handleDeleteHoot }) => {
         </header>
         <p>{hoot.text}</p>
         <Link to={`/hoots/${hootId}/edit`}>Edit</Link>
-        {hoot.author._id === user._id && <button onClick={() => handleDeleteHoot(hootId)}>Delete Button</button>}
+        {hoot.author._id === user._id && (
+          <button onClick={() => handleDeleteHoot(hootId)}>
+            Delete Button
+          </button>
+        )}
       </section>
       <section>
         <h2>Comments</h2>
@@ -63,7 +83,14 @@ const HootDetail = ({ handleDeleteHoot }) => {
               </header>
               <p>{comment.text}</p>
               {comment.author._id === user._id && (
-                <button>Delete Button</button>
+                <>
+                  <Link to={`/hoots/${hootId}/comments/${comment._id}/edit`}>
+                    <button> Edit Comment </button>
+                  </Link>
+                  <button onClick={() => handleDeleteComment(comment._id)}>
+                    Delete Button
+                  </button>
+                </>
               )}
             </article>
           );
